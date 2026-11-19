@@ -1,0 +1,18 @@
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>Subscription Result</title>
+</head>
+<body>
+<div layout:fragment="content" class="status-container">
+    <div class="status">
+        <img th:src="${'/images/' + status + '.svg'}" class="status-image" alt="">
+        <img th:if="${status == 'success' || status == 'pending'}" src="/images/thank-you.svg" class="status-image" alt="">
+        <p class="status-message" th:text="${message}"></p>
+        <a class="button" href="/">Return Home</a>
+    </div>
+</div>
+</body>
+</html>

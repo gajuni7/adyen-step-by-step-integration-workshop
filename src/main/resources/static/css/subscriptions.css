@@ -1,0 +1,16 @@
+.subscription-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 55px;
+}
+
+.subscription-actions .button {
+    display: block;
+    width: 240px;
+}
+
+.product-image {
+    width: 360px;
+    padding: 10px 0;
+}

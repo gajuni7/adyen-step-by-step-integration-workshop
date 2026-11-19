@@ -1,0 +1,61 @@
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>Preauthorisation</title>
+    <link rel="stylesheet" href="/css/subscriptions.css">
+</head>
+<body>
+<main layout:fragment="content">
+    <section>
+        <div class="subscription-container">
+            <img class="product-image" src="/images/sunglasses.png" alt="Sunglasses">
+            <h1>Sunglasses</h1>
+            <p>Price: $500 USD</p>
+            <p>Preauthorisation Amount: $250 USD</p>
+
+            <p>Current PSP Reference:
+                <span id="preauthorisation-psp-reference"
+                      th:text="${preauthorisationPspReference != null ? preauthorisationPspReference : 'Not available yet'}"></span>
+            </p>
+            <p>Last Webhook Event:
+                <span id="last-webhook-event" th:text="${lastWebhookEvent}"></span>
+            </p>
+            <p>Last Operation Result:
+                <span id="last-operation-result" th:text="${lastOperationResult}"></span>
+            </p>
+
+            <div class="subscription-actions">
+                <form action="/checkout" method="get">
+                    <input type="hidden" name="flow" value="preauthorisation">
+                    <button class="button" id="create-preauthorisation" type="submit"
+                            th:disabled="${!canCreatePreauthorisation}">
+                        Create Preauthorisation
+                    </button>
+                </form>
+                <button class="button" id="adjust-amount" type="button"
+                        th:disabled="${!hasPreauthorisation || isPreauthorisationCaptured
+                            || isPreauthorisationCancelled || isPreauthorisationAdjustmentPending}">
+                    Adjust To Full Amount ($500)
+                </button>
+                <button class="button" id="capture" type="button"
+                        th:disabled="${!hasPreauthorisation || isPreauthorisationCaptured
+                            || isPreauthorisationCancelled || isPreauthorisationAdjustmentPending}">
+                    Capture
+                </button>
+                <button class="button" id="cancel" type="button"
+                        th:disabled="${!hasPreauthorisation || isPreauthorisationCaptured
+                            || isPreauthorisationCancelled}">
+                    Cancel
+                </button>
+                <button class="button" id="refund" type="button" disabled>
+                    Refund
+                </button>
+            </div>
+        </div>
+    </section>
+    <script type="module" src="/preauthorisation.js"></script>
+</main>
+</body>
+</html>

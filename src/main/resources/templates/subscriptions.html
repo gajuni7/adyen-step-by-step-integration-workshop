@@ -1,0 +1,36 @@
+<html
+  lang="en"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+  layout:decorate="~{layout}"
+>
+  <head>
+    <title>Subscriptions</title>
+    <link rel="stylesheet" href="/css/subscriptions.css" />
+  </head>
+  <body>
+    <main layout:fragment="content">
+      <section>
+        <div class="subscription-container">
+          <p>Subscribe to our headphones subscription for €5/month.</p>
+          <img class="product-image" src="/images/headphones.png" alt="Headphones" />
+          <h1>Headphones Subscription</h1>
+          <p>€5/month</p>
+          <div class="subscription-actions">
+            <form action="/checkout" method="get">
+              <input type="hidden" name="flow" value="subscription" />
+              <button class="button" type="submit" th:disabled="${hasSubscriptionToken}">Create Subscription</button>
+            </form>
+            <button class="button" id="charge-subscription" type="button" th:disabled="${!hasSubscriptionToken}">
+              Charge Subscription
+            </button>
+            <button class="button" id="cancel-subscription" type="button" th:disabled="${!hasSubscriptionToken}">
+              Cancel Subscription
+            </button>
+          </div>
+        </div>
+      </section>
+      <script type="module" src="/subscriptions.js"></script>
+    </main>
+  </body>
+</html>
