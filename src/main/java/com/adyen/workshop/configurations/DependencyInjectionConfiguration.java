@@ -20,8 +20,10 @@ public class DependencyInjectionConfiguration {
     Client client() {
         // Step 4
         var config = new Config();
-
-        
+        // We now use the Adyen API Key
+        config.setApiKey(applicationConfiguration.getAdyenApiKey());
+        // Sets the environment to TEST
+        config.setEnvironment(Environment.TEST);
 
         return new Client(config);
     }
