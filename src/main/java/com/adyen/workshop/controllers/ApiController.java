@@ -228,6 +228,13 @@ public class ApiController {
     @PostMapping("/api/modify-amount")
     public ResponseEntity<PaymentAmountUpdateResponse> modifyAmount() throws IOException, ApiException {
         String pspReference = getPreauthorisationPspReference();
+        if (WebhookController.isPreauthorisationCaptured()
+                || WebhookController.isPreauthorisationCancelled()
+                || WebhookController.isPreauthorisationRefunded()
+                || WebhookController.isPreauthorisationAdjustmentPending()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The preauthorisation cannot be adjusted");
+        }
+
         PaymentAmountUpdateRequest amountUpdateRequest = new PaymentAmountUpdateRequest()
                 .merchantAccount(applicationConfiguration.getAdyenMerchantAccount())
                 .reference("adjust-" + UUID.randomUUID())
@@ -252,6 +259,13 @@ public class ApiController {
     @PostMapping("/api/capture")
     public ResponseEntity<PaymentCaptureResponse> capture() throws IOException, ApiException {
         String pspReference = getPreauthorisationPspReference();
+        if (WebhookController.isPreauthorisationCaptured()
+                || WebhookController.isPreauthorisationCancelled()
+                || WebhookController.isPreauthorisationRefunded()
+                || WebhookController.isPreauthorisationAdjustmentPending()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The preauthorisation cannot be captured");
+        }
+
         PaymentCaptureRequest captureRequest = new PaymentCaptureRequest()
                 .merchantAccount(applicationConfiguration.getAdyenMerchantAccount())
                 .reference("capture-" + UUID.randomUUID())
@@ -273,6 +287,12 @@ public class ApiController {
     @PostMapping("/api/cancel")
     public ResponseEntity<PaymentCancelResponse> cancel() throws IOException, ApiException {
         String pspReference = getPreauthorisationPspReference();
+        if (WebhookController.isPreauthorisationCaptured()
+                || WebhookController.isPreauthorisationCancelled()
+                || WebhookController.isPreauthorisationRefunded()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The preauthorisation cannot be cancelled");
+        }
+
         PaymentCancelRequest cancelRequest = new PaymentCancelRequest()
                 .merchantAccount(applicationConfiguration.getAdyenMerchantAccount())
                 .reference("cancel-" + UUID.randomUUID());
@@ -298,6 +318,11 @@ public class ApiController {
         if (!WebhookController.isPreauthorisationCaptured() || amount <= 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The preauthorisation has not been captured");
         }
+        if (!WebhookController.beginPreauthorisationRefund()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A refund is already pending or has already been submitted");
+        }
 
         PaymentRefundRequest refundRequest = new PaymentRefundRequest()
                 .merchantAccount(applicationConfiguration.getAdyenMerchantAccount())
@@ -311,7 +336,7 @@ public class ApiController {
                     refundRequest,
                     new RequestOptions().idempotencyKey(UUID.randomUUID().toString()));
         } catch (IOException | ApiException e) {
-            WebhookController.setLastPreauthorisationOperationResult("Refund failed");
+            WebhookController.failPreauthorisationRefund();
             throw e;
         }
         return ResponseEntity.ok(response);
@@ -326,10 +351,20 @@ public class ApiController {
         status.put("captured", WebhookController.isPreauthorisationCaptured());
         status.put("cancelled", WebhookController.isPreauthorisationCancelled());
         status.put("adjustmentPending", WebhookController.isPreauthorisationAdjustmentPending());
+        status.put("refundPending", WebhookController.isPreauthorisationRefundPending());
         status.put("canRefund", WebhookController.isPreauthorisationCaptured()
+                && !WebhookController.isPreauthorisationRefunded()
+                && !WebhookController.isPreauthorisationRefundPending()
                 && WebhookController.getCapturedAmount() > 0);
         status.put("canCreate", WebhookController.canCreatePreauthorisation());
         return ResponseEntity.ok(status);
+    }
+
+    @PostMapping("/api/preauthorisation/reset")
+    public ResponseEntity<Map<String, Boolean>> resetPreauthorisation() {
+        WebhookController.resetPreauthorisation();
+        WebhookController.publishPreauthorisationStatusChanged();
+        return ResponseEntity.ok(Map.of("reset", true));
     }
 
     private String getPreauthorisationPspReference() {
